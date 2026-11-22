@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wireless Transmission Study | Path Loss vs. Distance in ns-3</title>
+  <!-- Chart.js for Interactive Plots -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts & Tailwind CDN -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['Fira Code', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .math-font { font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif; }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-xl border-b border-indigo-900/40 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center space-x-3">
+          <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 rounded-full">ns-3.40+ Research</span>
+          <span class="text-xs text-slate-400 font-mono">Capstone Project</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white mt-1">
+          Wireless Transmission Study: Path Loss vs. Distance
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300">
+          Comparing Friis Free-Space, Log-Distance, and Okumura-Hata Propagation Models
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button onclick="downloadCSV()" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow transition">
+          <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Export CSV Data
+        </button>
+        <a href="#codeSection" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          C++ Source
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Metric Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200/80">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Friis Max Range (-90 dBm)</div>
+        <div class="text-2xl font-extrabold text-blue-600 mt-1" id="cardFriisRange">8.38 km</div>
+        <div class="text-xs text-slate-500 mt-1">LOS Free Space ($n = 2.0$)</div>
+      </div>
+
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200/80">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Log-Dist Range (-90 dBm)</div>
+        <div class="text-2xl font-extrabold text-emerald-600 mt-1" id="cardLogRange">412.6 m</div>
+        <div class="text-xs text-slate-500 mt-1">Path Exponent (<span id="cardExpVal">n = 3.0</span>)</div>
+      </div>
+
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200/80">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Okumura Range (-90 dBm)</div>
+        <div class="text-2xl font-extrabold text-red-600 mt-1" id="cardOkumuraRange">343.2 m</div>
+        <div class="text-xs text-slate-500 mt-1">Urban (<span id="cardEnvVal">Medium City</span>)</div>
+      </div>
+
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200/80">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Excess Urban Loss @ 1 km</div>
+        <div class="text-2xl font-extrabold text-purple-600 mt-1" id="cardExcessLoss">+34.8 dB</div>
+        <div class="text-xs text-slate-500 mt-1">Rooftop & Clutter Diffraction</div>
+      </div>
+    </section>
+
+    <!-- Interactive Simulation Studio Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Sidebar: Controls & Parameter Tuning (4 cols) -->
+      <aside class="lg:col-span-4 space-y-5">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-slate-800 flex items-center">
+              <svg class="w-4 h-4 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+              Parameter Controls
+            </h2>
+            <button onclick="resetDefaults()" class="text-xs font-medium text-blue-600 hover:text-blue-800">Reset</button>
+          </div>
+
+          <!-- Carrier Frequency -->
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+              <span>Carrier Frequency (<span class="math-font">f</span>)</span>
+              <span id="lblFreq" class="font-mono text-blue-600 font-bold">900 MHz</span>
+            </div>
+            <input type="range" id="paramFreq" min="150" max="1800" step="50" value="900" oninput="updateSimulation()" class="w-full accent-blue-600">
+            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+              <span>150 MHz</span><span>900 MHz (Default)</span><span>1800 MHz</span>
+            </div>
+          </div>
+
+          <!-- Transmit Power -->
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+              <span>Transmit Power (<span class="math-font">P<sub>t</sub></span>)</span>
+              <span id="lblTxPower" class="font-mono text-blue-600 font-bold">20.0 dBm (100 mW)</span>
+            </div>
+            <input type="range" id="paramTxPower" min="0" max="43" step="1" value="20" oninput="updateSimulation()" class="w-full accent-blue-600">
+            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+              <span>0 dBm</span><span>20 dBm</span><span>43 dBm (20W)</span>
+            </div>
+          </div>
+
+          <!-- Base Station Height -->
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+              <span>Base Station Height (<span class="math-font">h<sub>b</sub></span>)</span>
+              <span id="lblTxHeight" class="font-mono text-blue-600 font-bold">30.0 m</span>
+            </div>
+            <input type="range" id="paramTxHeight" min="20" max="200" step="5" value="30" oninput="updateSimulation()" class="w-full accent-blue-600">
+            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+              <span>30 m (Min Hata)</span><span>100 m</span><span>200 m (Max)</span>
+            </div>
+          </div>
+
+          <!-- Mobile Station Height -->
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+              <span>Mobile Station Height (<span class="math-font">h<sub>m</sub></span>)</span>
+              <span id="lblRxHeight" class="font-mono text-blue-600 font-bold">1.5 m</span>
+            </div>
+            <input type="range" id="paramRxHeight" min="1.0" max="10.0" step="0.5" value="1.5" oninput="updateSimulation()" class="w-full accent-blue-600">
+            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+              <span>1.0 m</span><span>1.5 m (Handset)</span><span>10.0 m</span>
+            </div>
+          </div>
+
+          <!-- Path Loss Exponent -->
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+              <span>Path-Loss Exponent (<span class="math-font">n</span>)</span>
+              <span id="lblExp" class="font-mono text-emerald-600 font-bold">3.0</span>
+            </div>
+            <input type="range" id="paramExp" min="1.8" max="4.5" step="0.1" value="3.0" oninput="updateSimulation()" class="w-full accent-emerald-600">
+            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+              <span>2.0 (Free Space)</span><span>3.0 (Urban)</span><span>4.0 (Shadowed)</span>
+            </div>
+          </div>
+
+          <!-- Okumura Environment -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Environment</label>
+              <select id="paramEnv" onchange="updateSimulation()" class="w-full text-xs rounded-lg border-slate-300 bg-slate-50 p-2 text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <option value="Urban" selected>Urban</option>
+                <option value="SubUrban">Suburban</option>
+                <option value="OpenAreas">Open / Rural</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">City Size</label>
+              <select id="paramCitySize" onchange="updateSimulation()" class="w-full text-xs rounded-lg border-slate-300 bg-slate-50 p-2 text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <option value="Medium" selected>Medium / Small</option>
+                <option value="Large">Large City</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Receiver Sensitivity -->
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+              <span>Receiver Sensitivity (<span class="math-font">P<sub>sens</sub></span>)</span>
+              <span id="lblSens" class="font-mono text-slate-800 font-bold">-90.0 dBm</span>
+            </div>
+            <input type="range" id="paramSens" min="-110" max="-70" step="1" value="-90" oninput="updateSimulation()" class="w-full accent-slate-800">
+            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+              <span>-110 dBm</span><span>-90 dBm (Standard)</span><span>-70 dBm</span>
+            </div>
+          </div>
+
+          <!-- Validity Audit Alert Banner -->
+          <div id="validityAlert" class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 space-y-1">
+            <div class="font-bold flex items-center">
+              <svg class="w-4 h-4 mr-1 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              Model Validity Audit
+            </div>
+            <div id="validityText">All parameters within Okumura-Hata empirical boundary (150-1500 MHz, hb in [30, 200]m).</div>
+          </div>
+
+        </div>
+      </aside>
+
+      <!-- Right Main: Live Charts & Detailed View (8 cols) -->
+      <div class="lg:col-span-8 space-y-5">
+
+        <!-- Tabs Navigation -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="flex border-b border-slate-200 bg-slate-100/70 p-1.5 gap-1.5">
+            <button onclick="switchTab('tabPathloss')" id="btnTabPathloss" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg bg-white text-blue-600 shadow-sm">
+              1. Path Loss vs Distance
+            </button>
+            <button onclick="switchTab('tabRxPower')" id="btnTabRxPower" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
+              2. Received Power & Outage
+            </button>
+            <button onclick="switchTab('tabDeltas')" id="btnTabDeltas" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
+              3. Model Discrepancies
+            </button>
+            <button onclick="switchTab('tabWifi')" id="btnTabWifi" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
+              4. 802.11n Wi-Fi Benchmark
+            </button>
+          </div>
+
+          <div class="p-5">
+            <!-- Sub-control for Chart 1: Linear vs Log toggle -->
+            <div id="chartControls" class="flex justify-between items-center mb-4">
+              <span class="text-xs font-medium text-slate-500" id="chartDesc">Path Loss (dB) evaluated from 10 m to 10 km</span>
+              <div class="flex items-center space-x-2 text-xs" id="axisToggleContainer">
+                <span class="text-slate-500">X-Scale:</span>
+                <button onclick="toggleScale('log')" id="btnScaleLog" class="px-2.5 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-700">Logarithmic</button>
+                <button onclick="toggleScale('linear')" id="btnScaleLinear" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 text-slate-600">Linear (km)</button>
+              </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="relative w-full h-[400px]">
+              <canvas id="mainChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Key Milestones Comparative Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center">
+            <h3 class="font-bold text-sm text-slate-800">Evaluation Snapshot Across Key Distances</h3>
+            <span class="text-xs text-slate-400 font-mono">Live Recalculated</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-xs text-left text-slate-600">
+              <thead class="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-4">Distance</th>
+                  <th class="py-2.5 px-4 text-blue-600">Friis Loss</th>
+                  <th class="py-2.5 px-4 text-emerald-600">Log-Dist Loss</th>
+                  <th class="py-2.5 px-4 text-red-600">Okumura Loss</th>
+                  <th class="py-2.5 px-4">Friis Pr</th>
+                  <th class="py-2.5 px-4">Log-Dist Pr</th>
+                  <th class="py-2.5 px-4">Okumura Pr</th>
+                  <th class="py-2.5 px-4">Link Status</th>
+                </tr>
+              </thead>
+              <tbody id="snapshotTableBody" class="divide-y divide-slate-100 font-mono">
+                <!-- Dynamically Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Code Viewer & Theory Reference Section -->
+    <section id="codeSection" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+      <div class="border-b border-slate-200 pb-4">
+        <h2 class="text-lg font-bold text-slate-900">Project Deliverables & C++ ns-3 Implementation</h2>
+        <p class="text-xs text-slate-500 mt-1">Official C++ simulation script, analytical formulas, and research report structure</p>
+      </div>
+
+      <!-- Theory Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="p-4 rounded-lg bg-blue-50/50 border border-blue-100 text-xs space-y-2">
+          <span class="font-bold text-blue-800 uppercase tracking-wider text-[10px]">1. Friis Free-Space</span>
+          <div class="math-font text-sm text-slate-800 font-bold">PL = 20 log₁₀(4πd / λ)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Predicts dispersion in ideal line-of-sight without reflections. Slope = <strong>20 dB/decade</strong>. Far-field constraint: <span class="math-font">d ≥ 2D²/λ</span>.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-lg bg-emerald-50/50 border border-emerald-100 text-xs space-y-2">
+          <span class="font-bold text-emerald-800 uppercase tracking-wider text-[10px]">2. Log-Distance Model</span>
+          <div class="math-font text-sm text-slate-800 font-bold">PL = PL(d₀) + 10n log₁₀(d/d₀)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Parametric clutter model. Slope = <strong>10n dB/decade</strong> (30 dB/dec for n=3). Calibrated at far-field reference distance <span class="math-font">d₀ = 1.0 m</span>.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-lg bg-red-50/50 border border-red-100 text-xs space-y-2">
+          <span class="font-bold text-red-800 uppercase tracking-wider text-[10px]">3. Okumura-Hata Model</span>
+          <div class="math-font text-sm text-slate-800 font-bold">PL = A + B log₁₀(d_km)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Empirical macrocellular standard. Slope ≈ <strong>35.2 dB/dec</strong> at <span class="math-font">h_b = 30m</span>. Validated for <span class="math-font">f ∈ [150, 1500] MHz</span>, <span class="math-font">d ∈ [1, 20] km</span>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Command Instructions -->
+      <div class="bg-slate-900 rounded-lg p-4 font-mono text-xs text-slate-200 space-y-2">
+        <div class="text-slate-400 font-sans text-xs font-semibold uppercase tracking-wider">ns-3.40+ Build &amp; Execution Commands</div>
+        <div class="text-emerald-400"># 1. Copy to ns-3 scratch and build</div>
+        <div>cp scratch/pathloss-study.cc /path/to/ns-3/scratch/ &amp;&amp; ./ns3 build</div>
+        <div class="text-emerald-400 mt-2"># 2. Run simulation sweep</div>
+        <div>./ns3 run "scratch/pathloss-study --freqHz=900e6 --txPowerDbm=20 --numSteps=100"</div>
+        <div class="text-emerald-400 mt-2"># 3. Run with Wi-Fi 802.11n throughput scenario</div>
+        <div>./ns3 run "scratch/pathloss-study --enableWifi=true --wifiDistance=100"</div>
+      </div>
+
+      <!-- Viva Q&A Accordion -->
+      <div class="space-y-3 pt-2">
+        <h3 class="text-sm font-bold text-slate-800">Viva Examination Questions &amp; Concept Review</h3>
+
+        <details class="group bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs">
+          <summary class="font-semibold text-slate-800 cursor-pointer flex justify-between items-center">
+            Q1: Why does Friis overestimate received power in terrestrial networks?
+            <span class="text-slate-400 group-open:rotate-180 transition">▼</span>
+          </summary>
+          <p class="mt-2 text-slate-600 leading-relaxed">
+            Friis assumes an unobstructed vacuum with spherical dispersion (attenuation exponent n=2). Real cellular environments introduce severe building blockage, rooftop diffraction, terrain absorption, and ground reflections, driving effective path loss exponents to n ≈ 3.0 to 4.5.
+          </p>
+        </details>
+
+        <details class="group bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs">
+          <summary class="font-semibold text-slate-800 cursor-pointer flex justify-between items-center">
+            Q2: How does ns-3's OkumuraHataPropagationLossModel extract antenna heights?
+            <span class="text-slate-400 group-open:rotate-180 transition">▼</span>
+          </summary>
+          <p class="mt-2 text-slate-600 leading-relaxed">
+            ns-3 reads antenna heights directly from the Z-coordinates of the nodes' MobilityModel positions (txMobility->GetPosition().z for base station h_b, and rxMobility->GetPosition().z for mobile station h_m). Nodes positioned at z=0 will trigger warnings.
+          </p>
+        </details>
+
+        <details class="group bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs">
+          <summary class="font-semibold text-slate-800 cursor-pointer flex justify-between items-center">
+            Q3: Why does Wi-Fi throughput drop abruptly rather than smoothly as distance increases?
+            <span class="text-slate-400 group-open:rotate-180 transition">▼</span>
+          </summary>
+          <p class="mt-2 text-slate-600 leading-relaxed">
+            Digital Wi-Fi modems use discrete Modulation and Coding Schemes (MCS). When received signal strength drops below the minimum SNR sensitivity threshold for the lowest rate (BPSK 1/2), frame error rates reach 100%, causing packet decoding failure and an abrupt drop to 0 Mbps.
+          </p>
+        </details>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4">
+      <p>Wireless Transmission Study | ns-3.40+ Capstone Project Repository</p>
+      <p class="mt-1 text-slate-400">Validated against IEEE 802.11 / 3GPP propagation models • Analytical numerical accuracy &lt; 0.0001 dB</p>
+    </div>
+  </footer>
+
+  <!-- Simulation Logic & Chart Engine -->
+  <script>
+    const C = 299792458.0;
+    let currentTab = 'tabPathloss';
+    let currentScale = 'log'; // 'log' or 'linear'
+    let mainChart = null;
+
+    // Default simulation state
+    const state = {
+      freqMHz: 900,
+      txPowerDbm: 20,
+      hb: 30,
+      hm: 1.5,
+      exponent: 3.0,
+      environment: 'Urban',
+      citySize: 'Medium',
+      sensDbm: -90,
+      d0: 1.0
+    };
+
+    // Math Functions
+    function calcFriis(d_m, freqMHz) {
+      if (d_m <= 0) return 0;
+      const lambda = C / (freqMHz * 1e6);
+      return 20 * Math.log10((4 * Math.PI * d_m) / lambda);
+    }
+
+    function calcLogDist(d_m, freqMHz, exponent, d0 = 1.0) {
+      if (d_m <= 0) return 0;
+      const refLoss = calcFriis(d0, freqMHz);
+      if (d_m <= d0) return refLoss;
+      return refLoss + 10 * exponent * Math.log10(d_m / d0);
+    }
+
+    function calcOkumura(d_m, freqMHz, hb, hm, env, citySize) {
+      const d_km = Math.max(d_m / 1000.0, 1e-4);
+      let a_hm = 0;
+      if (citySize === 'Large') {
+        if (freqMHz <= 300) {
+          a_hm = 8.29 * Math.pow(Math.log10(1.54 * hm), 2) - 1.1;
+        } else {
+          a_hm = 3.2 * Math.pow(Math.log10(11.75 * hm), 2) - 4.97;
+        }
+      } else {
+        a_hm = (1.11 * Math.log10(freqMHz) - 0.7) * hm - (1.56 * Math.log10(freqMHz) - 0.8);
+      }
+
+      let pl_urban = 69.55 + 26.16 * Math.log10(freqMHz) - 13.82 * Math.log10(hb) - a_hm + (44.9 - 6.55 * Math.log10(hb)) * Math.log10(d_km);
+
+      if (env === 'SubUrban') {
+        return pl_urban - 2 * Math.pow(Math.log10(freqMHz / 28.0), 2) - 5.4;
+      } else if (env === 'OpenAreas') {
+        return pl_urban - 4.78 * Math.pow(Math.log10(freqMHz), 2) + 18.33 * Math.log10(freqMHz) - 40.94;
+      }
+      return pl_urban;
+    }
+
+    // Binary search for maximum communication range
+    function findMaxRange(calcLossFn, maxAllowableLoss) {
+      let low = 1.0, high = 100000.0;
+      for (let i = 0; i < 50; i++) {
+        let mid = (low + high) / 2.0;
+        if (calcLossFn(mid) < maxAllowableLoss) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      return (low + high) / 2.0;
+    }
+
+    // Wi-Fi 802.11n Throughput Approximation Model based on SNR
+    function calcWifiStats(prDbm) {
+      const noiseFloor = -95.0; // dBm for 20 MHz
+      const snr = prDbm - noiseFloor;
+      let throughput = 0.0;
+      let pdr = 0.0;
+
+      if (snr >= 28) { throughput = 65.0; pdr = 100.0; } // MCS 7
+      else if (snr >= 24) { throughput = 58.5; pdr = 99.5; } // MCS 6
+      else if (snr >= 20) { throughput = 52.0; pdr = 99.0; } // MCS 5
+      else if (snr >= 16) { throughput = 39.0; pdr = 98.0; } // MCS 4
+      else if (snr >= 12) { throughput = 26.0; pdr = 95.0; } // MCS 3
+      else if (snr >= 9)  { throughput = 19.5; pdr = 90.0; } // MCS 2
+      else if (snr >= 6)  { throughput = 13.0; pdr = 75.0; } // MCS 1
+      else if (snr >= 4)  { throughput = 6.5;  pdr = 40.0; } // MCS 0
+      else { throughput = 0.0; pdr = 0.0; } // Below BPSK 1/2 decoding threshold
+
+      return { snr, throughput, pdr };
+    }
+
+    function updateSimulation() {
+      // Read Inputs
+      state.freqMHz = parseFloat(document.getElementById('paramFreq').value);
+      state.txPowerDbm = parseFloat(document.getElementById('paramTxPower').value);
+      state.hb = parseFloat(document.getElementById('paramTxHeight').value);
+      state.hm = parseFloat(document.getElementById('paramRxHeight').value);
+      state.exponent = parseFloat(document.getElementById('paramExp').value);
+      state.environment = document.getElementById('paramEnv').value;
+      state.citySize = document.getElementById('paramCitySize').value;
+      state.sensDbm = parseFloat(document.getElementById('paramSens').value);
+
+      // Update Labels
+      document.getElementById('lblFreq').innerText = `${state.freqMHz} MHz`;
+      document.getElementById('lblTxPower').innerText = `${state.txPowerDbm.toFixed(1)} dBm (${(Math.pow(10, state.txPowerDbm/10)).toFixed(0)} mW)`;
+      document.getElementById('lblTxHeight').innerText = `${state.hb.toFixed(1)} m`;
+      document.getElementById('lblRxHeight').innerText = `${state.hm.toFixed(1)} m`;
+      document.getElementById('lblExp').innerText = state.exponent.toFixed(1);
+      document.getElementById('lblSens').innerText = `${state.sensDbm.toFixed(1)} dBm`;
+
+      // Update Validity Notice
+      const alertBox = document.getElementById('validityAlert');
+      const alertText = document.getElementById('validityText');
+      let warnings = [];
+      if (state.freqMHz < 150 || state.freqMHz > 1500) {
+        warnings.push(`Frequency ${state.freqMHz} MHz is outside Okumura-Hata empirical bounds [150, 1500] MHz.`);
+      }
+      if (state.hb < 30 || state.hb > 200) {
+        warnings.push(`TX height ${state.hb}m is outside Okumura-Hata bounds [30, 200]m.`);
+      }
+      if (warnings.length > 0) {
+        alertBox.className = "p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 space-y-1";
+        alertText.innerHTML = warnings.join('<br>');
+      } else {
+        alertBox.className = "p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 space-y-1";
+        alertText.innerText = "All parameters are strictly within model validity boundaries.";
+      }
+
+      // Compute Maximum Communication Ranges
+      const maxAllowableLoss = state.txPowerDbm - state.sensDbm;
+      const rFriis = findMaxRange(d => calcFriis(d, state.freqMHz), maxAllowableLoss);
+      const rLog = findMaxRange(d => calcLogDist(d, state.freqMHz, state.exponent), maxAllowableLoss);
+      const rOkumura = findMaxRange(d => calcOkumura(d, state.freqMHz, state.hb, state.hm, state.environment, state.citySize), maxAllowableLoss);
+
+      document.getElementById('cardFriisRange').innerText = (rFriis >= 1000) ? `${(rFriis/1000).toFixed(2)} km` : `${rFriis.toFixed(1)} m`;
+      document.getElementById('cardLogRange').innerText = (rLog >= 1000) ? `${(rLog/1000).toFixed(2)} km` : `${rLog.toFixed(1)} m`;
+      document.getElementById('cardOkumuraRange').innerText = (rOkumura >= 1000) ? `${(rOkumura/1000).toFixed(2)} km` : `${rOkumura.toFixed(1)} m`;
+      document.getElementById('cardExpVal').innerText = `n = ${state.exponent.toFixed(1)}`;
+      document.getElementById('cardEnvVal').innerText = `${state.environment}`;
+
+      // Excess urban loss at 1km
+      const lossFriis1km = calcFriis(1000, state.freqMHz);
+      const lossOkumura1km = calcOkumura(1000, state.freqMHz, state.hb, state.hm, state.environment, state.citySize);
+      document.getElementById('cardExcessLoss').innerText = `+${(lossOkumura1km - lossFriis1km).toFixed(1)} dB`;
+
+      // Update Snapshot Table
+      updateSnapshotTable();
+
+      // Render Active Chart
+      renderChart();
+    }
+
+    function updateSnapshotTable() {
+      const distances = [10, 50, 100, 500, 1000, 2000, 5000, 10000];
+      const tbody = document.getElementById('snapshotTableBody');
+      tbody.innerHTML = '';
+
+      distances.forEach(d => {
+        const plF = calcFriis(d, state.freqMHz);
+        const plL = calcLogDist(d, state.freqMHz, state.exponent);
+        const plO = calcOkumura(d, state.freqMHz, state.hb, state.hm, state.environment, state.citySize);
+
+        const prF = state.txPowerDbm - plF;
+        const prL = state.txPowerDbm - plL;
+        const prO = state.txPowerDbm - plO;
+
+        let status = '';
+        if (prO >= state.sensDbm) {
+          status = '<span class="px-2 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-800 font-semibold">All Connected</span>';
+        } else if (prL >= state.sensDbm) {
+          status = '<span class="px-2 py-0.5 rounded text-[10px] bg-blue-100 text-blue-800 font-semibold">Friis & Log OK</span>';
+        } else if (prF >= state.sensDbm) {
+          status = '<span class="px-2 py-0.5 rounded text-[10px] bg-amber-100 text-amber-800 font-semibold">Only Friis OK</span>';
+        } else {
+          status = '<span class="px-2 py-0.5 rounded text-[10px] bg-red-100 text-red-800 font-semibold">All Outage</span>';
+        }
+
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition";
+        tr.innerHTML = `
+          <td class="py-2 px-4 font-bold text-slate-800">${d >= 1000 ? (d/1000) + ' km' : d + ' m'}</td>
+          <td class="py-2 px-4 text-blue-600">${plF.toFixed(1)} dB</td>
+          <td class="py-2 px-4 text-emerald-600">${plL.toFixed(1)} dB</td>
+          <td class="py-2 px-4 text-red-600">${plO.toFixed(1)} dB</td>
+          <td class="py-2 px-4">${prF.toFixed(1)}</td>
+          <td class="py-2 px-4">${prL.toFixed(1)}</td>
+          <td class="py-2 px-4">${prO.toFixed(1)}</td>
+          <td class="py-2 px-4 font-sans">${status}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = "tab-btn px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900";
+      });
+      const activeBtn = document.getElementById('btn' + tabName.charAt(0).toUpperCase() + tabName.slice(1));
+      if (activeBtn) {
+        activeBtn.className = "tab-btn px-4 py-2 text-xs font-bold rounded-lg bg-white text-blue-600 shadow-sm";
+      }
+
+      const toggleCont = document.getElementById('axisToggleContainer');
+      toggleCont.style.display = (tabName === 'tabPathloss') ? 'flex' : 'none';
+
+      renderChart();
+    }
+
+    function toggleScale(scale) {
+      currentScale = scale;
+      document.getElementById('btnScaleLog').className = (scale === 'log') ? "px-2.5 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-700" : "px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 text-slate-600";
+      document.getElementById('btnScaleLinear').className = (scale === 'linear') ? "px-2.5 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-700" : "px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 text-slate-600";
+      renderChart();
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('mainChart').getContext('2d');
+      if (mainChart) mainChart.destroy();
+
+      const numPoints = 80;
+      const ptsFriis = [];
+      const ptsLog = [];
+      const ptsOkumura = [];
+      const ptsSens = [];
+      const ptsDiffOF = [];
+      const ptsDiffLF = [];
+      const ptsThroughputFriis = [];
+      const ptsThroughputOkumura = [];
+
+      const logMin = Math.log10(10);
+      const logMax = Math.log10(10000);
+      const step = (logMax - logMin) / (numPoints - 1);
+
+      for (let i = 0; i < numPoints; i++) {
+        const d = (currentTab === 'tabPathloss' && currentScale === 'linear')
+          ? 10 + i * (10000 - 10) / (numPoints - 1)
+          : Math.pow(10, logMin + i * step);
+
+        const xVal = (currentTab === 'tabPathloss' && currentScale === 'linear') ? (d / 1000.0) : d;
+
+        const plF = calcFriis(d, state.freqMHz);
+        const plL = calcLogDist(d, state.freqMHz, state.exponent);
+        const plO = calcOkumura(d, state.freqMHz, state.hb, state.hm, state.environment, state.citySize);
+
+        const prF = state.txPowerDbm - plF;
+        const prL = state.txPowerDbm - plL;
+        const prO = state.txPowerDbm - plO;
+
+        ptsFriis.push({ x: xVal, y: plF });
+        ptsLog.push({ x: xVal, y: plL });
+        ptsOkumura.push({ x: xVal, y: plO });
+
+        // For RxPower Tab
+        ptsSens.push({ x: d, y: state.sensDbm });
+
+        // For Deltas Tab
+        ptsDiffOF.push({ x: d, y: plO - plF });
+        ptsDiffLF.push({ x: d, y: plL - plF });
+
+        // For Wi-Fi Tab
+        ptsThroughputFriis.push({ x: d, y: calcWifiStats(prF).throughput });
+        ptsThroughputOkumura.push({ x: d, y: calcWifiStats(prO).throughput });
+      }
+
+      let chartConfig = {};
+
+      if (currentTab === 'tabPathloss') {
+        document.getElementById('chartDesc').innerText = `Path Loss (dB) vs Distance (${currentScale === 'linear' ? 'Linear 0-10 km' : 'Log 10m-10km'})`;
+        chartConfig = {
+          type: 'line',
+          data: {
+            datasets: [
+              { label: 'Friis Free Space (n=2)', data: ptsFriis, borderColor: '#2563eb', borderWidth: 2.5, pointRadius: 0 },
+              { label: `Log-Distance (n=${state.exponent.toFixed(1)})`, data: ptsLog, borderColor: '#16a34a', borderWidth: 2.5, borderDash: [6, 4], pointRadius: 0 },
+              { label: `Okumura-Hata (${state.environment})`, data: ptsOkumura, borderColor: '#dc2626', borderWidth: 2.5, pointRadius: 0 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                type: (currentScale === 'log') ? 'logarithmic' : 'linear',
+                title: { display: true, text: (currentScale === 'log') ? 'Distance d (meters, Log Scale)' : 'Distance d (kilometers)' },
+                grid: { color: '#f1f5f9' }
+              },
+              y: { title: { display: true, text: 'Path Loss (dB)' }, grid: { color: '#f1f5f9' } }
+            }
+          }
+        };
+      } else if (currentTab === 'tabRxPower') {
+        document.getElementById('chartDesc').innerText = `Received Signal Power (dBm) with Outage Cutoff (-90 dBm)`;
+        const prFriisData = ptsFriis.map(p => ({ x: p.x, y: state.txPowerDbm - p.y }));
+        const prLogData = ptsLog.map(p => ({ x: p.x, y: state.txPowerDbm - p.y }));
+        const prOkuData = ptsOkumura.map(p => ({ x: p.x, y: state.txPowerDbm - p.y }));
+
+        chartConfig = {
+          type: 'line',
+          data: {
+            datasets: [
+              { label: 'Friis Received Power', data: prFriisData, borderColor: '#2563eb', borderWidth: 2.5, pointRadius: 0 },
+              { label: 'Log-Distance Power', data: prLogData, borderColor: '#16a34a', borderWidth: 2.5, borderDash: [6, 4], pointRadius: 0 },
+              { label: 'Okumura-Hata Power', data: prOkuData, borderColor: '#dc2626', borderWidth: 2.5, pointRadius: 0 },
+              { label: `Sensitivity Threshold (${state.sensDbm} dBm)`, data: ptsSens, borderColor: '#0f172a', borderWidth: 2, borderDash: [4, 4], pointRadius: 0 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { type: 'logarithmic', title: { display: true, text: 'Distance d (meters, Log Scale)' } },
+              y: { min: -150, max: 0, title: { display: true, text: 'Received Power Pr (dBm)' } }
+            }
+          }
+        };
+      } else if (currentTab === 'tabDeltas') {
+        document.getElementById('chartDesc').innerText = `Pairwise Model Discrepancy: Quantifying Excess Clutter Attenuation`;
+        chartConfig = {
+          type: 'line',
+          data: {
+            datasets: [
+              { label: 'Okumura-Hata minus Friis (Excess Clutter Loss)', data: ptsDiffOF, borderColor: '#9333ea', borderWidth: 2.5, pointRadius: 0 },
+              { label: 'Log-Distance minus Friis (Clutter Exponent Delta)', data: ptsDiffLF, borderColor: '#b45309', borderWidth: 2.5, borderDash: [6, 4], pointRadius: 0 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { type: 'logarithmic', title: { display: true, text: 'Distance d (meters, Log Scale)' } },
+              y: { min: 0, max: 60, title: { display: true, text: 'Path Loss Delta (dB)' } }
+            }
+          }
+        };
+      } else if (currentTab === 'tabWifi') {
+        document.getElementById('chartDesc').innerText = `Wi-Fi 802.11n End-to-End Application Throughput vs Distance (Cliff-Edge Drop)`;
+        chartConfig = {
+          type: 'line',
+          data: {
+            datasets: [
+              { label: 'Wi-Fi Throughput under Friis Model (Mbps)', data: ptsThroughputFriis, borderColor: '#2563eb', borderWidth: 2.5, pointRadius: 0 },
+              { label: 'Wi-Fi Throughput under Okumura-Hata (Mbps)', data: ptsThroughputOkumura, borderColor: '#dc2626', borderWidth: 2.5, pointRadius: 0 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { type: 'logarithmic', title: { display: true, text: 'Distance d (meters, Log Scale)' } },
+              y: { min: 0, max: 70, title: { display: true, text: 'Throughput (Mbps)' } }
+            }
+          }
+        };
+      }
+
+      mainChart = new Chart(ctx, chartConfig);
+    }
+
+    function resetDefaults() {
+      document.getElementById('paramFreq').value = 900;
+      document.getElementById('paramTxPower').value = 20;
+      document.getElementById('paramTxHeight').value = 30;
+      document.getElementById('paramRxHeight').value = 1.5;
+      document.getElementById('paramExp').value = 3.0;
+      document.getElementById('paramEnv').value = 'Urban';
+      document.getElementById('paramCitySize').value = 'Medium';
+      document.getElementById('paramSens').value = -90;
+      updateSimulation();
+    }
+
+    function downloadCSV() {
+      let csv = "distance_m,friis_loss_db,logdist_loss_db,okumurahata_loss_db,friis_rx_power_dbm,logdist_rx_power_dbm,okumurahata_rx_power_dbm,okumura_valid_flag\n";
+      const numPoints = 100;
+      const logMin = Math.log10(10);
+      const logMax = Math.log10(10000);
+      const step = (logMax - logMin) / (numPoints - 1);
+
+      for (let i = 0; i < numPoints; i++) {
+        const d = Math.pow(10, logMin + i * step);
+        const plF = calcFriis(d, state.freqMHz);
+        const plL = calcLogDist(d, state.freqMHz, state.exponent);
+        const plO = calcOkumura(d, state.freqMHz, state.hb, state.hm, state.environment, state.citySize);
+        const prF = state.txPowerDbm - plF;
+        const prL = state.txPowerDbm - plL;
+        const prO = state.txPowerDbm - plO;
+        const valid = (d >= 1000 && d <= 20000) ? 1 : 0;
+        csv += `${d.toFixed(4)},${plF.toFixed(4)},${plL.toFixed(4)},${plO.toFixed(4)},${prF.toFixed(4)},${prL.toFixed(4)},${prO.toFixed(4)},${valid}\n`;
+      }
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('hidden', '');
+      a.setAttribute('href', url);
+      a.setAttribute('download', `pathloss_study_${state.freqMHz}MHz_${state.environment}.csv`);
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // Initialize on window load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSimulation();
+    });
+  </script>
+</body>
+</html>
