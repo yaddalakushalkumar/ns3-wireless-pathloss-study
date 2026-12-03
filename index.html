@@ -83,7 +83,7 @@
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200/80">
         <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Friis Max Range (-90 dBm)</div>
         <div class="text-2xl font-extrabold text-blue-600 mt-1" id="cardFriisRange">8.38 km</div>
-        <div class="text-xs text-slate-500 mt-1">LOS Free Space ($n = 2.0$)</div>
+        <div class="text-xs text-slate-500 mt-1">LOS Free Space (<span class="math-font">n = 2.0</span>)</div>
       </div>
 
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200/80">
@@ -227,18 +227,21 @@
 
         <!-- Tabs Navigation -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="flex border-b border-slate-200 bg-slate-100/70 p-1.5 gap-1.5">
-            <button onclick="switchTab('tabPathloss')" id="btnTabPathloss" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg bg-white text-blue-600 shadow-sm">
+          <div class="flex flex-wrap border-b border-slate-200 bg-slate-100/70 p-1.5 gap-1.5">
+            <button onclick="switchTab('tabPathloss')" id="btnTabPathloss" class="tab-btn px-3.5 py-2 text-xs font-bold rounded-lg bg-white text-blue-600 shadow-sm">
               1. Path Loss vs Distance
             </button>
-            <button onclick="switchTab('tabRxPower')" id="btnTabRxPower" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
-              2. Received Power & Outage
+            <button onclick="switchTab('tabRxPower')" id="btnTabRxPower" class="tab-btn px-3.5 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
+              2. Received Power &amp; Outage
             </button>
-            <button onclick="switchTab('tabDeltas')" id="btnTabDeltas" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
+            <button onclick="switchTab('tabDeltas')" id="btnTabDeltas" class="tab-btn px-3.5 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
               3. Model Discrepancies
             </button>
-            <button onclick="switchTab('tabWifi')" id="btnTabWifi" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
+            <button onclick="switchTab('tabWifi')" id="btnTabWifi" class="tab-btn px-3.5 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
               4. 802.11n Wi-Fi Benchmark
+            </button>
+            <button onclick="switchTab('tabExtended')" id="btnTabExtended" class="tab-btn px-3.5 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">
+              5. 6-Model ns-3 Compare
             </button>
           </div>
 
@@ -289,6 +292,123 @@
 
       </div>
     </div>
+
+    <!-- ns-3 vs Other Simulators & 6-Model Comparison Section -->
+    <section id="ns3ComparisonSection" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+      <div class="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">ns-3 Simulator &amp; Extended 6-Model Comparison</h2>
+          <p class="text-xs text-slate-500 mt-1">How ns-3 compares with other network simulators and how the 3 primary models compare against 3 additional ns-3 propagation models</p>
+        </div>
+        <button onclick="switchTab('tabExtended'); document.getElementById('mainChart').scrollIntoView({behavior:'smooth'});" class="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
+          Plot All 6 Models Live ↑
+        </button>
+      </div>
+
+      <!-- Part A: ns-3 vs Other Simulators -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-slate-800">A. ns-3 vs. Other Network Simulators</h3>
+        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+          <table class="min-w-full text-xs text-left text-slate-600">
+            <thead class="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-4">Simulator / Tool</th>
+                <th class="py-2.5 px-4">Type &amp; Language</th>
+                <th class="py-2.5 px-4">RF / PHY Accuracy</th>
+                <th class="py-2.5 px-4">Best Use Case</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="bg-blue-50/40">
+                <td class="py-2.5 px-4 font-bold text-blue-700">ns-3 (v3.40+)</td>
+                <td class="py-2.5 px-4 font-mono">Discrete-Event (C++ / Python)</td>
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px]">High</span> Full PHY/MAC + RF loss</td>
+                <td class="py-2.5 px-4">Academic research, 802.11/LTE/5G, path loss &amp; throughput</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-2.5 px-4 font-semibold text-slate-800">OMNeT++ (INET)</td>
+                <td class="py-2.5 px-4 font-mono">Discrete-Event (C++ / NED)</td>
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px]">High</span> Modular radio models</td>
+                <td class="py-2.5 px-4">Visual topologies, vehicular (Veins) &amp; 5G (Simu5G)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-2.5 px-4 font-semibold text-slate-800">MATLAB / Simulink</td>
+                <td class="py-2.5 px-4 font-mono">Numerical / DSP (MATLAB)</td>
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold text-[10px]">Waveform-Level</span></td>
+                <td class="py-2.5 px-4">Antenna arrays, modulation DSP (slower for full TCP/IP)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-2.5 px-4 font-semibold text-slate-800">Cisco Packet Tracer</td>
+                <td class="py-2.5 px-4 font-mono">Educational GUI</td>
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">Low</span> Fixed range circles</td>
+                <td class="py-2.5 px-4">CCNA routing/switching labs, basic LAN topologies</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-2.5 px-4 font-semibold text-slate-800">Mininet / GNS3</td>
+                <td class="py-2.5 px-4 font-mono">OS / VM Emulator (Python)</td>
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold text-[10px]">Wired Only</span></td>
+                <td class="py-2.5 px-4">SDN/OpenFlow controllers and real Linux routing</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Part B: Primary 3 vs Another 3 ns-3 Propagation Models -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-slate-800">B. Primary 3 Models vs. Another 3 ns-3 Propagation Models</h3>
+        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+          <table class="min-w-full text-xs text-left text-slate-600">
+            <thead class="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-4">Group</th>
+                <th class="py-2.5 px-4">ns-3 C++ Class</th>
+                <th class="py-2.5 px-4">Decay Slope</th>
+                <th class="py-2.5 px-4">Validity &amp; Characteristics</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold text-[10px]">Primary</span></td>
+                <td class="py-2.5 px-4 font-mono font-semibold text-blue-700">FriisPropagationLossModel</td>
+                <td class="py-2.5 px-4 font-mono">20 dB/dec</td>
+                <td class="py-2.5 px-4">Ideal LOS free space, far-field (<span class="math-font">d ≫ λ</span>). Optimistic baseline.</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px]">Primary</span></td>
+                <td class="py-2.5 px-4 font-mono font-semibold text-emerald-700">LogDistancePropagationLossModel</td>
+                <td class="py-2.5 px-4 font-mono">10n dB/dec</td>
+                <td class="py-2.5 px-4">Empirical indoor/outdoor clutter (<span class="math-font">d ≥ d<sub>0</sub></span>), tunable exponent <span class="math-font">n</span>.</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-semibold text-[10px]">Primary</span></td>
+                <td class="py-2.5 px-4 font-mono font-semibold text-red-700">OkumuraHataPropagationLossModel</td>
+                <td class="py-2.5 px-4 font-mono">~35.2 dB/dec</td>
+                <td class="py-2.5 px-4">Macrocellular (150–1500 MHz, 1–20 km, <span class="math-font">h<sub>b</sub> ∈ [30, 200] m</span>).</td>
+              </tr>
+              <tr class="bg-amber-50/30">
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">Extended</span></td>
+                <td class="py-2.5 px-4 font-mono font-semibold text-amber-700">TwoRayGroundPropagationLossModel</td>
+                <td class="py-2.5 px-4 font-mono">20 → 40 dB/dec</td>
+                <td class="py-2.5 px-4">Direct + ground reflection; switches to 40 dB/dec past crossover <span class="math-font">d<sub>c</sub> = 4π h<sub>b</sub> h<sub>m</sub> / λ</span>.</td>
+              </tr>
+              <tr class="bg-purple-50/30">
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold text-[10px]">Extended</span></td>
+                <td class="py-2.5 px-4 font-mono font-semibold text-purple-700">Cost231PropagationLossModel</td>
+                <td class="py-2.5 px-4 font-mono">~35.2 dB/dec</td>
+                <td class="py-2.5 px-4">Extends Okumura-Hata to 1500–2000 MHz (PCS/LTE bands) with urban offset <span class="math-font">C<sub>m</sub></span>.</td>
+              </tr>
+              <tr class="bg-cyan-50/30">
+                <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-cyan-100 text-cyan-800 font-semibold text-[10px]">Extended</span></td>
+                <td class="py-2.5 px-4 font-mono font-semibold text-cyan-700">ItuR1411LosPropagationLossModel</td>
+                <td class="py-2.5 px-4 font-mono">20 → 40 dB/dec</td>
+                <td class="py-2.5 px-4">Short-range urban street-canyon LOS (300 MHz–100 GHz) with breakpoint <span class="math-font">R<sub>bp</sub></span>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
     <!-- Code Viewer & Theory Reference Section -->
     <section id="codeSection" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
@@ -439,6 +559,40 @@
       return pl_urban;
     }
 
+    // Extended Model 4: Two-Ray Ground (ns3::TwoRayGroundPropagationLossModel)
+    function calcTwoRayGround(d_m, freqMHz, hb, hm) {
+      if (d_m <= 0) return 0;
+      const lambda = C / (freqMHz * 1e6);
+      const dCross = (4.0 * Math.PI * hb * hm) / lambda;
+      if (d_m < dCross) {
+        return calcFriis(d_m, freqMHz);
+      }
+      return 40.0 * Math.log10(d_m) - 20.0 * Math.log10(hb * hm);
+    }
+
+    // Extended Model 5: COST-231 Hata (ns3::Cost231PropagationLossModel)
+    function calcCost231(d_m, freqMHz, hb, hm, env, citySize) {
+      const d_km = Math.max(d_m / 1000.0, 1e-4);
+      let a_hm = (1.1 * Math.log10(freqMHz) - 0.7) * hm - (1.56 * Math.log10(freqMHz) - 0.8);
+      if (citySize === 'Large' && freqMHz > 300) {
+        a_hm = 3.2 * Math.pow(Math.log10(11.75 * hm), 2) - 4.97;
+      }
+      const cm = (env === 'Urban' && citySize === 'Large') ? 3.0 : 0.0;
+      return 46.3 + 33.9 * Math.log10(freqMHz) - 13.82 * Math.log10(hb) - a_hm + (44.9 - 6.55 * Math.log10(hb)) * Math.log10(d_km) + cm;
+    }
+
+    // Extended Model 6: ITU-R P.1411 LOS (ns3::ItuR1411LosPropagationLossModel)
+    function calcItuR1411(d_m, freqMHz, hb, hm) {
+      if (d_m <= 0) return 0;
+      const lambda = C / (freqMHz * 1e6);
+      const rBp = (4.0 * hb * hm) / lambda;
+      const lBp = Math.abs(20.0 * Math.log10((lambda * lambda) / (8.0 * Math.PI * hb * hm)));
+      if (d_m <= rBp) {
+        return lBp + 20.0 * Math.log10(d_m / rBp);
+      }
+      return lBp + 40.0 * Math.log10(d_m / rBp);
+    }
+
     // Binary search for maximum communication range
     function findMaxRange(calcLossFn, maxAllowableLoss) {
       let low = 1.0, high = 100000.0;
@@ -578,11 +732,11 @@
     function switchTab(tabName) {
       currentTab = tabName;
       document.querySelectorAll('.tab-btn').forEach(b => {
-        b.className = "tab-btn px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900";
+        b.className = "tab-btn px-3.5 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900";
       });
       const activeBtn = document.getElementById('btn' + tabName.charAt(0).toUpperCase() + tabName.slice(1));
       if (activeBtn) {
-        activeBtn.className = "tab-btn px-4 py-2 text-xs font-bold rounded-lg bg-white text-blue-600 shadow-sm";
+        activeBtn.className = "tab-btn px-3.5 py-2 text-xs font-bold rounded-lg bg-white text-blue-600 shadow-sm";
       }
 
       const toggleCont = document.getElementById('axisToggleContainer');
@@ -606,6 +760,9 @@
       const ptsFriis = [];
       const ptsLog = [];
       const ptsOkumura = [];
+      const ptsTwoRay = [];
+      const ptsCost231 = [];
+      const ptsItu1411 = [];
       const ptsSens = [];
       const ptsDiffOF = [];
       const ptsDiffLF = [];
@@ -634,6 +791,9 @@
         ptsFriis.push({ x: xVal, y: plF });
         ptsLog.push({ x: xVal, y: plL });
         ptsOkumura.push({ x: xVal, y: plO });
+        ptsTwoRay.push({ x: d, y: calcTwoRayGround(d, state.freqMHz, state.hb, state.hm) });
+        ptsCost231.push({ x: d, y: calcCost231(d, state.freqMHz, state.hb, state.hm, state.environment, state.citySize) });
+        ptsItu1411.push({ x: d, y: calcItuR1411(d, state.freqMHz, state.hb, state.hm) });
 
         // For RxPower Tab
         ptsSens.push({ x: d, y: state.sensDbm });
@@ -733,6 +893,29 @@
             scales: {
               x: { type: 'logarithmic', title: { display: true, text: 'Distance d (meters, Log Scale)' } },
               y: { min: 0, max: 70, title: { display: true, text: 'Throughput (Mbps)' } }
+            }
+          }
+        };
+      } else if (currentTab === 'tabExtended') {
+        document.getElementById('chartDesc').innerText = `Extended 6-Model ns-3 Comparison (Primary 3 vs Two-Ray Ground, COST-231 Hata, ITU-R P.1411)`;
+        chartConfig = {
+          type: 'line',
+          data: {
+            datasets: [
+              { label: 'Friis (ns3::FriisPropagationLossModel)', data: ptsFriis, borderColor: '#2563eb', borderWidth: 2, pointRadius: 0 },
+              { label: `Log-Distance n=${state.exponent.toFixed(1)} (ns3::LogDistance...)`, data: ptsLog, borderColor: '#16a34a', borderWidth: 2, borderDash: [6, 4], pointRadius: 0 },
+              { label: `Okumura-Hata (ns3::OkumuraHata...)`, data: ptsOkumura, borderColor: '#dc2626', borderWidth: 2, pointRadius: 0 },
+              { label: 'Two-Ray Ground (ns3::TwoRayGround...)', data: ptsTwoRay, borderColor: '#d97706', borderWidth: 2, borderDash: [3, 3], pointRadius: 0 },
+              { label: 'COST-231 Hata (ns3::Cost231...)', data: ptsCost231, borderColor: '#9333ea', borderWidth: 2, pointRadius: 0 },
+              { label: 'ITU-R P.1411 LOS (ns3::ItuR1411Los...)', data: ptsItu1411, borderColor: '#0891b2', borderWidth: 2, borderDash: [8, 3, 2, 3], pointRadius: 0 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { type: 'logarithmic', title: { display: true, text: 'Distance d (meters, Log Scale)' }, grid: { color: '#f1f5f9' } },
+              y: { title: { display: true, text: 'Path Loss (dB)' }, grid: { color: '#f1f5f9' } }
             }
           }
         };
